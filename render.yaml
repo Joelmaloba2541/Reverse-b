@@ -1,0 +1,49 @@
+# Render Blueprint — Reverse Browse (Safaricom proposal / pilot simulation)
+# https://render.com/docs/blueprint-spec
+databases:
+  - name: reverse-browse-db
+    databaseName: reverse_browse
+    user: reverse_browse
+    plan: free
+    postgresMajorVersion: 16
+
+services:
+  - type: web
+    name: reverse-browse
+    runtime: python
+    plan: free
+    rootDir: .
+    buildCommand: >-
+      pip install -r backend/requirements.txt &&
+      cd frontend && npm install && npm run build
+    startCommand: >-
+      cd backend &&
+      python manage.py migrate --noinput &&
+      python manage.py seed_sponsorship &&
+      python manage.py ensure_documents &&
+      gunicorn backend.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 120
+    healthCheckPath: /api/health/
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.9
+      - key: NODE_VERSION
+        value: 22
+      - key: DEBUG
+        value: "false"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: reverse-browse-db
+          property: connectionString
+      - key: ALLOW_DEMO_ADMIN
+        value: "false"
+      - key: DEMO_MODE
+        value: "true"
+      - key: DJANGO_SUPERUSER_USERNAME
+        sync: false
+      - key: DJANGO_SUPERUSER_EMAIL
+        sync: false
+      - key: DJANGO_SUPERUSER_PASSWORD
+        generateValue: true

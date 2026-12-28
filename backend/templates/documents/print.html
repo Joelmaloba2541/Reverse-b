@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ document.title }}</title>
+  <style>
+    :root { color-scheme: light; }
+    * { box-sizing: border-box; }
+    body { margin: 0 auto; max-width: 52rem; padding: 1.25rem; font: 15px/1.6 system-ui, -apple-system, sans-serif; color: #111827; background: #f8fafc; }
+    .sheet { background: #fff; padding: 2rem; border: 1px solid #d1d5db; border-radius: .5rem; }
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: 1rem; }
+    .toolbar a, .toolbar button { font: inherit; font-weight: 600; padding: .55rem .9rem; border-radius: .4rem; border: 1px solid #0b6b3f; background: #0b6b3f; color: #fff; text-decoration: none; cursor: pointer; }
+    .toolbar a.secondary { background: #fff; color: #0b6b3f; }
+    h1 { color: #006b3f; font-size: 1.45rem; line-height: 1.3; margin: 0 0 .4rem; }
+    .meta { color: #4b5563; font-size: .85rem; margin-bottom: 1.25rem; }
+    .body p { margin: 0 0 .8rem; white-space: pre-wrap; }
+    h2 { color: #006b3f; font-size: 1.1rem; border-bottom: 2px solid #009b4d; padding-bottom: .25rem; margin-top: 1.5rem; }
+    table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+    th, td { border: 1px solid #9ca3af; padding: .4rem .5rem; text-align: left; vertical-align: top; }
+    th { background: #e6f4ec; color: #064e3b; }
+    .paper td { height: 2.3rem; }
+    .num { width: 2rem; text-align: center; }
+    .note { background: #ecfdf5; border-left: 4px solid #009b4d; padding: .7rem .9rem; font-size: .85rem; margin-top: 1.25rem; }
+    @media print {
+      body { background: #fff; padding: 0; max-width: none; font-size: 11pt; }
+      .sheet { border: 0; padding: 0; }
+      .toolbar { display: none; }
+      table { page-break-inside: auto; }
+      tr { page-break-inside: avoid; }
+      .paper { page-break-before: always; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <a href="/documents" class="secondary">&larr; Back to app</a>
+    <div>
+      <a href="/api/documents/{{ document.slug }}/pdf/" class="secondary">Download PDF</a>
+      <button type="button" onclick="window.print()">Print / Save as PDF</button>
+    </div>
+  </div>
+
+  <article class="sheet">
+    <p><strong>Reverse Browse &middot; Safaricom Customer Care Representation</strong></p>
+    <h1>{{ document.title }}</h1>
+    <p class="meta">Reference: {{ document.reference_code }} &middot; One shared document &middot;
+      {{ signature_count }} digital signature(s) &middot; Printed {{ now|date:"d M Y" }}</p>
+    {% if document.subtitle %}<p><strong>{{ document.subtitle }}</strong></p>{% endif %}
+
+    <section class="body">
+      {% for paragraph in document.body.splitlines %}
+        {% if paragraph %}<p>{{ paragraph }}</p>{% endif %}
+      {% endfor %}
+    </section>
+
+    {% if document.call_to_action %}
+      <p class="note">{{ document.call_to_action }}</p>
+    {% endif %}
+
+    <h2>Digital signatures on this single document ({{ signature_count }})</h2>
+    <table>
+      <thead>
+        <tr><th class="num">#</th><th>Full name</th><th>County</th><th>Role</th><th>Date</th></tr>
+      </thead>
+      <tbody>
+        {% for sig in signatures %}
+          <tr>
+            <td class="num">{{ forloop.counter }}</td>
+            <td>{{ sig.display_name }}</td>
+            <td>{{ sig.county|default:"-" }}</td>
+            <td>{{ sig.get_role_display }}</td>
+            <td>{{ sig.signed_at|date:"d M Y" }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5">No digital signatures yet. Use the paper signature sheet below.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <h2>Paper signatures &mdash; same single document</h2>
+    <p>One person per row. Do not write ID numbers, M-PESA PINs or passwords.</p>
+    <table class="paper">
+      <thead>
+        <tr><th class="num">#</th><th>Full name</th><th>Phone (optional)</th><th>County</th><th>Signature</th><th>Date</th></tr>
+      </thead>
+      <tbody>
+        {% for row in paper_rows %}
+          <tr><td class="num">{{ row }}</td><td></td><td></td><td></td><td></td><td></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <p class="meta">Simulation / customer expression of interest &mdash; not a live Safaricom service.
+      Browsing history is never requested or stored. Only displayed name, county, role and date are shared publicly.</p>
+  </article>
+</body>
+</html>

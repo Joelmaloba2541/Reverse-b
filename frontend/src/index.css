@@ -1,0 +1,69 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, sans-serif;
+}
+
+/* Skip link stays hidden until it receives keyboard focus. */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 999;
+}
+.skip-link:focus {
+  left: 1rem;
+  top: 0.5rem;
+}
+
+/* Accessibility preferences are toggled from the header bar. */
+html.a11y-large-text {
+  font-size: 118%;
+}
+
+html.a11y-high-contrast body {
+  background: #ffffff;
+  color: #000000;
+}
+html.a11y-high-contrast .bg-slate-50,
+html.a11y-high-contrast .bg-slate-100,
+html.a11y-high-contrast .bg-slate-900,
+html.a11y-high-contrast .bg-white {
+  background: #ffffff !important;
+}
+html.a11y-high-contrast .text-slate-900,
+html.a11y-high-contrast .text-slate-700,
+html.a11y-high-contrast .text-slate-600,
+html.a11y-high-contrast .text-slate-500,
+html.a11y-high-contrast .text-slate-300,
+html.a11y-high-contrast .text-white {
+  color: #000000 !important;
+}
+html.a11y-high-contrast .border-slate-200,
+html.a11y-high-contrast .border-slate-300,
+html.a11y-high-contrast .border-slate-600 {
+  border-color: #000000 !important;
+}
+html.a11y-high-contrast a,
+html.a11y-high-contrast button {
+  text-decoration: underline;
+}
+
+:focus-visible {
+  outline: 3px solid #0284c7;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

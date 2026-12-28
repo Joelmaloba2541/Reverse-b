@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="{{ lang }}"{% if rtl %} dir="rtl"{% endif %}>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>{{ strings.title }}</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { margin: 0 auto; max-width: 34rem; padding: 1rem; font: 1rem/1.5 system-ui, sans-serif; }
+    h1 { font-size: 1.5rem; margin: 0 0 .25rem; }
+    h2 { font-size: 1.15rem; margin: 1.5rem 0 .5rem; }
+    p { margin: .4rem 0; }
+    .muted { opacity: .75; }
+    .card { border: 1px solid #888; border-radius: .5rem; padding: .75rem; margin: .75rem 0; }
+    .msg { border-left: .35rem solid #1a6; background: #1a61; padding: .6rem; }
+    .msg.error { border-color: #c33; background: #c331; }
+    .row { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+    progress { width: 100%; height: 1rem; }
+    button, .button { font: inherit; padding: .55rem .8rem; border-radius: .4rem; border: 1px solid #555; background: #eee; color: #000; cursor: pointer; }
+    button.primary { background: #064e3b; border-color: #064e3b; color: #fff; }
+    button.quiet { background: transparent; color: inherit; }
+    form { margin: .5rem 0; }
+    input, select { font: inherit; padding: .45rem; width: 100%; box-sizing: border-box; margin: .2rem 0 .5rem; }
+    label { display: block; font-weight: 600; margin-top: .5rem; }
+    a { color: inherit; }
+    nav a { margin-inline-end: .6rem; }
+    ul { padding-inline-start: 1.2rem; }
+    footer { margin-top: 2rem; border-top: 1px solid #888; padding-top: .75rem; font-size: .85rem; }
+    @media (prefers-color-scheme: dark) {
+      body { background: #111; color: #eee; }
+      button { background: #333; color: #fff; }
+      .card { border-color: #666; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>{{ strings.title }}</h1>
+    <p class="muted">{{ strings.tagline }}</p>
+    <nav aria-label="{{ strings.language }}">
+      <strong>{{ strings.language }}:</strong>
+      {% for code, name in languages %}
+        <a href="?lang={{ code }}"{% if code == lang %} aria-current="true"{% endif %}>{{ name }}</a>
+      {% endfor %}
+    </nav>
+  </header>
+
+  {% if message %}
+    <p class="msg {{ message_kind }}" role="status">{{ message }}</p>
+  {% endif %}
+
+  <section aria-labelledby="access-title">
+    <h2 id="access-title">{{ strings.access }}</h2>
+    {% if sessions %}
+      <p><strong>{{ strings.remaining }}: {{ remaining }} MB</strong></p>
+      {% for session in sessions %}
+        <article class="card">
+          <p><strong>{{ strings.who_pays }}:</strong> {{ session.campaign.sponsor.name }}</p>
+          <p><strong>{{ strings.covered }}:</strong> {{ session.covered_activity|default:session.campaign.covered_activity }}</p>
+          <div class="row">
+            <span>{{ strings.used }}: {{ session.data_used_mb }} / {{ session.data_limit_mb }} MB</span>
+            <span>{{ strings.remaining }}: {{ session.remaining_mb }} MB</span>
+          </div>
+          <progress max="{{ session.data_limit_mb }}" value="{{ session.data_used_mb }}"
+                    aria-label="{{ strings.used }} {{ session.data_used_mb }} MB"></progress>
+          <p class="muted">{{ strings.expires }}: {{ session.ends_at|date:"d M Y H:i" }} · {{ session.get_status_display }}</p>
+          {% if session.status == 'active' %}
+            <form method="post">
+              {% csrf_token %}
+              <input type="hidden" name="token" value="{{ token }}">
+              <input type="hidden" name="action" value="stop">
+              <input type="hidden" name="session_id" value="{{ session.id }}">
+              <button class="quiet" type="submit">{{ strings.stop }}</button>
+            </form>
+          {% endif %}
+        </article>
+      {% endfor %}
+    {% else %}
+      <p class="muted">{{ strings.no_access }}</p>
+    {% endif %}
+  </section>
+
+  <section aria-labelledby="offers-title">
+    <h2 id="offers-title">{{ strings.offers }}</h2>
+    {% if offers %}
+      {% for offer in offers %}
+        <article class="card">
+          <p><strong>{{ offer.name }}</strong></p>
+          <p>{{ offer.description|default:offer.covered_activity }}</p>
+          <p><strong>{{ strings.who_pays }}:</strong> {{ offer.sponsor.name }}</p>
+          <p><strong>{{ strings.covered }}:</strong> {{ offer.covered_activity }}</p>
+          <p><strong>{{ strings.remaining }}:</strong> {{ offer.per_user_cap_mb }} MB ·
+             {{ strings.expires }} {{ offer.end_at|date:"d M Y" }}</p>
+          {% if offer.eligibility %}<p class="muted">{{ offer.eligibility }}</p>{% endif %}
+          <form method="post" style="display:inline">
+            {% csrf_token %}
+            <input type="hidden" name="token" value="{{ token }}">
+            <input type="hidden" name="action" value="accept">
+            <input type="hidden" name="campaign_id" value="{{ offer.id }}">
+            <button class="primary" type="submit">{{ strings.accept }}</button>
+          </form>
+          <form method="post" style="display:inline">
+            {% csrf_token %}
+            <input type="hidden" name="token" value="{{ token }}">
+            <input type="hidden" name="action" value="decline">
+            <input type="hidden" name="campaign_id" value="{{ offer.id }}">
+            <button class="quiet" type="submit">{{ strings.decline }}</button>
+          </form>
+        </article>
+      {% endfor %}
+    {% else %}
+      <p class="muted">{{ strings.no_offers }}</p>
+    {% endif %}
+  </section>
+
+  <section aria-labelledby="gift-title">
+    <h2 id="gift-title">{{ strings.gift_code }}</h2>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="token" value="{{ token }}">
+      <input type="hidden" name="action" value="redeem">
+      <label for="code">{{ strings.gift_code }}</label>
+      <input id="code" name="code" required autocomplete="off" placeholder="RB-ABC123">
+      <button type="submit">{{ strings.redeem }}</button>
+    </form>
+  </section>
+
+  <section aria-labelledby="request-title">
+    <h2 id="request-title">{{ strings.ask_sponsor }}</h2>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="token" value="{{ token }}">
+      <input type="hidden" name="action" value="request">
+      <label for="sponsor_code">{{ strings.sponsor_code }}</label>
+      <input id="sponsor_code" name="sponsor_code" required autocomplete="off" placeholder="SPONSOR">
+      <label for="purpose">{{ strings.purpose }}</label>
+      <select id="purpose" name="purpose">
+        {% for value, label in purposes %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+      </select>
+      <button type="submit">{{ strings.send_request }}</button>
+    </form>
+  </section>
+
+  <footer>
+    <p><a href="/lite/?lang={{ lang }}">{{ strings.privacy }}</a> ·
+       <a href="mailto:support@example.org">{{ strings.help }}</a></p>
+    <p>{{ strings.privacy_note }}</p>
+    <p class="muted">{{ strings.token_note }} {{ strings.footer }}</p>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="token" value="{{ token }}">
+      <input type="hidden" name="action" value="forget">
+      <button class="quiet" type="submit">{{ strings.forget }}</button>
+    </form>
+  </footer>
+</body>
+</html>
