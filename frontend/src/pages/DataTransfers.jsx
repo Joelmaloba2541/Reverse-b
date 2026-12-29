@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Copy, HandCoins, PhoneCall, ShieldCheck, Users } from 'lucide-react'
+import { HandCoins, PhoneCall, ShieldCheck, Users } from 'lucide-react'
 import { sponsorship, formatMb } from '../lib/api'
 import { formatNumber } from '../lib/format'
 import { useI18n } from '../lib/i18n'
@@ -148,16 +148,9 @@ export default function DataTransfers() {
                 {transfers.map((transfer) => (
                   <tr key={transfer.id} className="hover:bg-slate-50">
                     <td className="py-3 pr-4">
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm font-medium text-slate-900 truncate max-w-xs">{transfer.to_user_hash}</span>
-                        <button
-                          type="button"
-                          onClick={() => navigator.clipboard.writeText(transfer.to_user_hash)}
-                          className="rounded-md text-slate-400 hover:text-sky-600" title="Copy code"
-                        >
-                          <Copy className="h-3 w-3" aria-hidden="true" />
-                        </button>
-                      </div>
+                      <span className="text-sm font-medium text-slate-900" title="Recipient shown only as a short non-identifying label">
+                        Recipient {transfer.recipient_label || '…'}
+                      </span>
                     </td>
                     <td className="py-3 pr-4 text-sm font-medium text-slate-900">{formatMb(transfer.amount_mb)}</td>
                     <td className="py-3 pr-4">

@@ -22,7 +22,9 @@ Helps customers access essential services (school, health, government, jobs, fam
 - Support available for missing data, failed sessions, unexpected charges, or bad sponsor content.
 
 ## Pilot request
-We are seeking Safaricom's approval to run a small pilot. Customers who are willing to participate can fill the attached sign-up form. The working simulation can be demonstrated on a phone/laptop.
+We are seeking Safaricom's approval to run a small pilot. Customers who support the idea sign **one shared document** — digitally in the app (`/documents`) or on the printed paper sheet. Many people sign the same single document (one signature per person); the printed/PDF copy always shows every signature collected so far. The working simulation can be demonstrated on a phone/laptop in about two minutes.
+
+**Please do not write ID numbers, M-PESA PINs or passwords on the sheet — name, county, role and signature only.**
 
 ## Contact / presenter
 - Name: ______________________________

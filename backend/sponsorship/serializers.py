@@ -26,11 +26,15 @@ from .models import (
 
 
 class SponsorSerializer(serializers.ModelSerializer):
-    """Public sponsor information used by the lightweight pages."""
+    """Public sponsor information used by the lightweight pages.
+
+    Deliberately excludes contact_email and billing_account: this endpoint is
+    public, so sponsors' private contact/billing details must never leak.
+    """
 
     class Meta:
         model = Sponsor
-        fields = ['id', 'name', 'contact_email', 'code', 'billing_account']
+        fields = ['id', 'name', 'code', 'allow_requests']
 
 
 class CampaignSerializer(serializers.ModelSerializer):
@@ -273,19 +277,28 @@ class RedeemVoucherSerializer(TokenSerializer):
 
 
 class DataTransferSerializer(serializers.ModelSerializer):
-    """A data transfer between two anonymous users."""
+    """A data transfer between two anonymous users.
+
+    Raw user hashes are never exposed in API responses. The recipient is
+    shown only as a short non-identifying label (first 8 hash characters),
+    which is useless without the recipient's own token.
+    """
 
     from_session_info = serializers.SerializerMethodField()
     to_session_info = serializers.SerializerMethodField()
+    recipient_label = serializers.SerializerMethodField()
 
     class Meta:
         model = DataTransfer
         fields = [
-            'id', 'from_user_hash', 'to_user_hash', 'from_session', 'to_session',
-            'from_session_info', 'to_session_info', 'amount_mb', 'status',
-            'created_at', 'completed_at',
+            'id', 'from_session', 'to_session',
+            'from_session_info', 'to_session_info', 'recipient_label',
+            'amount_mb', 'status', 'created_at', 'completed_at',
         ]
         read_only_fields = fields
+
+    def get_recipient_label(self, obj):
+        return (obj.to_user_hash or '')[:8] + '…'
 
     def get_from_session_info(self, obj):
         return {
@@ -316,7 +329,7 @@ class EmergencyAccessSerializer(serializers.ModelSerializer):
     class Meta:
         model = EmergencyAccess
         fields = [
-            'id', 'user_hash', 'service_type', 'data_mb', 'used_mb',
+            'id', 'service_type', 'data_mb', 'used_mb',
             'status', 'expires_at', 'created_at',
         ]
         read_only_fields = fields

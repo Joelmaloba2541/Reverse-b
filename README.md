@@ -1,171 +1,181 @@
-﻿# Reverse Browse (Safaricom Simulation)
+﻿# Reverse Browse — Safaricom Showcase Simulation
 
-**Reverse Browse** is a Safaricom-style "reverse browsing" product simulation: it lets a customer browse on the charge of another person or a sponsor, similar to **Reverse Call** but for mobile data.
+**Reverse Browse** is a working simulation of a Safaricom-style *reverse-charged data*
+service — like Reverse Call, but for internet data. A customer with no bundle can
+request, accept, or redeem a small sponsored data session paid for by another person,
+a sponsor, or an institution. Before browsing starts they see **who pays, what is
+covered, how much data remains, and when it expires** — and can stop at any time.
 
-This repository contains:
-- a working **Django + React** simulation,
-- a **low-data/USSD-ready** access page,
-- **privacy-by-design** controls (no browsing history stored),
-- **sponsor/ISP aggregate dashboards**, and
-- **print-ready PDF documents** for presenting the proposal at a Safaricom Customer Care shop and collecting willing pilot participants.
+Built to demonstrate at a Safaricom Customer Care shop and to support a pilot proposal.
 
-> **Simulation only.** No real Safaricom billing, M-PESA, USSD gateway, or live network policy control is connected.
+> **Simulation only.** No real Safaricom billing, M-PESA, USSD gateway, or live network
+> policy control is connected. No browsing history is stored or sold.
 
-## What the app demonstrates
+---
 
-- **Reverse Browse flow (like Reverse Call):** request/accept sponsored browsing when a customer has no data.
-- **Clear sponsor/data meter:** who is paying, covered activity, remaining MB, total MB, expiry, status.
-- **User consent & control:** sponsorship is optional; user can accept, decline, stop, and choose allowed apps/sites.
-- **Sponsor rules & spending limits:** budgets, per-user caps, time windows, eligibility, approved domains/apps, impression/use limits.
-- **Flexible sponsorship options:** service-specific, fixed bundle, group/eligibility, ad-sponsored, gift voucher code, "Please Browse Me" request.
-- **Fair-use/fraud protection (privacy-safe):** coarse aggregate signals (unusual volume, rapid repeats, capped/expired reuse) - no URLs or personal content inspected.
-- **Privacy protections:** no browsing history/URLs/hostnames/device IDs/precise location stored; user identified only by a SHA-256 hash of an opaque random token; sponsors/ISP see aggregates only; no sale of identifiable browsing data.
-- **Low-data access:** zero-JavaScript `/lite/` page and simulated USSD/text endpoint `/lite/ussd/`.
-- **Support & disputes:** missing data, failed session, unexpected charge, inappropriate sponsor content.
-- **Dashboards:** sponsor and ISP aggregate usage/cost/performance/availability (no individual browsing activity).
-- **Accessibility/language:** keyboard/screen-reader labels, high-contrast/large-text options, language selector, mobile-friendly UI.
+## What works (all functional, end to end)
 
-## Documents (PDF) - for Safaricom Customer Care shop
+**Customer journey (`/sponsored`)**
+- Active sponsor offers with payer, covered activity, MB cap, expiry, eligibility
+- Accept / decline (declined offers stay hidden), optional eligibility code
+  (demo: `STUDENT2026` on the student pack), per-offer scope picker
+- **Browse gate:** enter a website on an active session → the server checks it against
+  the approved scope, charges only the estimated MB if allowed, returns a launch URL.
+  Out-of-scope destinations are blocked (403) and never charged. The destination is
+  **never persisted** — only MB + a coarse category are recorded.
+- Data meter per session (used / remaining / limit, expiry, status), stop anytime,
+  scope changes restricted to sponsor-approved sites/apps
+- Gift voucher codes (`RB-…`) redeemable for a fixed bundle (one-time, expiring)
+- “Please Browse Me” requests to a sponsor by code (`SAFARICOM`, `LIBRARY`, `HEALTH`),
+  with purpose only — sponsors approve/deny from `/sponsor`
+- Person-to-person data transfers and emergency-access bundles
+- Support/dispute tickets; privacy page; low-data page `/lite/` (zero JavaScript)
 
-Printable PDFs are in `docs/` (also copied to `frontend/public/docs/`):
+**One shared signature document (`/documents`)** ⭐
+- A **single** Safaricom Customer Care representation document
+  (ref `RB-SAF-REP-2026-01`). **Many people sign the same document**: digitally
+  (name, county, role, optional drawn signature, consent) or on the printed paper
+  sheet (blank rows in the same PDF).
+- Phone numbers are stored only as SHA-256 hashes (duplicate prevention) and never
+  displayed. Duplicate signers are rejected (409).
+- *Download PDF* regenerates the one document with **every signature so far**;
+  *Print sheet* gives a shop-ready page. See `docs/REPRESENTATION_PACK.md`.
 
-- `docs/Safaricom-Reverse-Browse-Proposal.pdf` - full Safaricom proposal (problem, solution, flows, privacy, rollout, KPIs, risks).
-- `docs/Safaricom-Customer-Care-Handout.pdf` - short handout to leave at a Safaricom Customer Care shop.
-- `docs/Willing-User-Participation-Signup-Form.pdf` - printable sign-up form for willing pilot participants (when Safaricom approves).
-- `docs/Deployment-Guide.pdf` - deployment/demo guide.
+**Sponsor & ISP dashboards (`/sponsor`, `/isp`)** — aggregate-only totals
+(budget, spent, remaining, cost, sessions, availability, fair-use alerts, daily bars).
+No individual browsing activity, hashes, emails, or billing details are ever exposed.
 
-Markdown copies: `docs/SAFARICOM_PROPOSAL.md`, `docs/CUSTOMER_CARE_HANDOUT.md`, `docs/WILLING_USER_SIGNUP_FORM.md`, `docs/DEPLOYMENT_GUIDE.md`.
+**Privacy by design** — users are identified only by a SHA-256 hash of an opaque
+client token; usage records hold MB + coarse category only (no URLs/hostnames);
+fair-use signals use amounts/timing/counts only.
 
-## Quick start (local demo)
+**Responsive & accessible** — mobile-first layouts, sticky nav with mobile menu,
+keyboard/screen-reader labels, skip link, large-text & high-contrast toggles,
+language selector (EN/SW/FR/AR/ES, RTL for Arabic), reduced-motion support.
 
-### Prerequisites
-- Python 3.10+ (workspace venv included)
-- Node.js 18+ and npm
+## Pages
 
-### 1) Backend (Django)
+| Path | Page |
+|---|---|
+| `/` | Home — product overview + simulation demo entry |
+| `/sponsored` | Offers, meter, browse gate, vouchers, sponsor requests |
+| `/documents` | **One shared document — sign it** (print/PDF included) |
+| `/proposal` | Proposal + all printable PDFs |
+| `/sponsor` | Sponsor dashboard, campaign & voucher creation, request approvals |
+| `/isp` | ISP/network aggregate dashboard |
+| `/transfers`, `/emergency` | Share sponsored data · emergency bundles |
+| `/support`, `/privacy` | Tickets · privacy notice & controls |
+| `/lite/` | Zero-JS low-data page (served by Django) |
+| `/documents/<slug>/print/` | Print view of the single document + paper rows |
+| `/datasources`, `/search`, `/history` | Legacy technical demo pages (under “More”) |
+
+## Quick start (local)
+
+Prerequisites: Python 3.11+, Node.js 20+.
 
 ```powershell
-cd D:\Softwares\Reverse-b\backend
+cd C:\Softwares\Reverse-b\backend
+.\venv\Scripts\python.exe -m pip install -r requirements.txt   # first run only
 .\venv\Scripts\python.exe manage.py migrate
 .\venv\Scripts\python.exe manage.py seed_sponsorship
+.\venv\Scripts\python.exe manage.py ensure_documents
+
+cd ..\frontend
+npm install      # first run only
+npm run build
+
+cd ..\backend
 .\venv\Scripts\python.exe manage.py runserver
 ```
 
-Backend: http://localhost:8000 (also serves the built React app once built)  
-Admin: http://localhost:8000/admin/  
-Low-data page: http://localhost:8000/lite/  
-USSD simulation endpoint: http://localhost:8000/lite/ussd/
+Open **http://localhost:8000/** (Django serves API + app + docs + `/lite/` on one port).
+For hot-reload frontend dev, run `npm run dev` in `frontend/` → http://localhost:5173.
 
-### 2) Frontend (React/Vite) - single-port demo
+Demo admin (local only): `admin` / `admin` at `/admin/` — disabled whenever
+`DEBUG=false` / `ALLOW_DEMO_ADMIN=false`. See `docs/DEPLOYMENT_GUIDE.md`.
 
-Build the frontend once so Django serves the entire app on port 8000:
+## Deploy on Render
 
-```powershell
-cd D:\Softwares\Reverse-b\frontend
-npm install
-npm run build
-```
+Blueprint included (`render.yaml`: PostgreSQL + web service, health check
+`/api/health/`). Full step-by-step — including manual settings, env-var table,
+free-tier caveats (spin-down, 30-day DB), domain and rollback — is in
+**`docs/DEPLOYMENT_GUIDE.md`**. Short version: Render → New → Blueprint → connect
+this repo → set superuser vars → deploy → verify `/api/health/`, `/sponsored`,
+`/documents`.
 
-Then open **http://localhost:8000/** for the Reverse Browse home page, plus `/sponsored`, `/proposal`, `/lite/`, and `/admin/` on the same port.
+## Safaricom shop pack
 
-For hot-reload frontend development instead, run `npm run dev` in `frontend/` and open http://localhost:5173 (API calls proxy to port 8000).
+Print-ready PDFs in `docs/` (also at `/docs/...` in the app):
 
-## Default simulation admin (important)
+| PDF | Use |
+|---|---|
+| `Safaricom-Reverse-Browse-Proposal.pdf` | Full proposal |
+| `Representation-Pack.pdf` | **Take to the shop:** checklist, pitch script, stamp log, follow-up letter |
+| `Single-Shared-Representation-Document.pdf` | Blank paper sheet — many people sign this one document |
+| `Safaricom-Customer-Care-Handout.pdf` | Leave-behind handout |
+| `Willing-User-Participation-Signup-Form.pdf` | Individual fallback interest slip |
+| `Deployment-Guide.pdf` | Local + Render deployment |
 
-When the app is run/migrated, it auto-creates/ensures a superuser for the simulation:
+Regenerate all PDFs after editing sources:
+`backend\venv\Scripts\python.exe scripts\generate_docs_pdfs.py`
 
-- **Username:** `admin`
-- **Password:** `admin`
+Markdown sources: `docs/SAFARICOM_PROPOSAL.md`, `docs/REPRESENTATION_PACK.md`,
+`docs/CUSTOMER_CARE_HANDOUT.md`, `docs/WILLING_USER_SIGNUP_FORM.md`,
+`docs/DEPLOYMENT_GUIDE.md`.
 
-You can also ensure it manually:
+## API (base: `/api/sponsorship/` unless noted)
 
-```powershell
-cd D:\Softwares\Reverse-b\backend
-.\venv\Scripts\python.exe manage.py ensure_admin
-```
+| Method & path | Purpose |
+|---|---|
+| `GET /health/` (also `/api/health/`) | Liveness + DB check (Render health-check target) |
+| `GET /privacy/` | Privacy notice JSON |
+| `GET /offers/` · `POST /offers/<id>/accept/` · `…/decline/` | Offers & consent |
+| `GET /my-access/` | Your sessions + total remaining MB |
+| `POST /sessions/<id>/stop/` · `PATCH …/scope/` · `POST …/usage/` | Stop, re-scope, record coarse usage |
+| `POST /sessions/<id>/browse/` | **Browse gate:** `{destination, category, app, estimated_mb}` → allowed/blocked + launch URL (destination never stored) |
+| `GET /sponsors/` | Public picker data (`id, name, code, allow_requests` only) |
+| `GET/POST /campaigns/` · `GET /sponsor/dashboard/` · `GET /isp/dashboard/` | Campaigns & aggregate dashboards |
+| `GET/POST /vouchers/` · `POST /vouchers/redeem/` | Gift codes |
+| `GET/POST /requests/` (`?all=1` = sponsor queue) · `POST /requests/<id>/decide/` | “Please Browse Me” flow |
+| `GET/POST /support/tickets/` · `POST /availability/` | Support · ISP availability samples |
+| `GET/POST /transfers/` · `GET/POST /emergency/` | Data sharing · emergency bundles |
+| `GET /export/csv/` | Aggregate-only CSV export |
+| `GET /api/documents/` · `GET /api/documents/<slug>/` | Shared document(s) + public signatures |
+| `POST /api/documents/<slug>/sign/` | Append one signature to the single document |
+| `GET /api/documents/<slug>/pdf/` | Living PDF with all signatures + paper rows |
 
-> **Security note:** `admin/admin` is for local simulation/demo only. Change it and disable default-admin creation before any shared or pilot deployment.
-
-## Demo script (for a Safaricom Customer Care shop)
-
-1. Open **Reverse Browse** (`/sponsored`) and show available Safaricom simulation offers.
-2. Accept an offer and show the **meter** (payer, covered activity, remaining MB, expiry).
-3. Demonstrate **user control**: stop session and/or limit allowed apps/sites.
-4. Redeem a **gift code** or send a **"Please Browse Me"** request (e.g. sponsor code `LIBRARY`).
-5. Open **/lite/** to show the low-data/feature-phone-friendly flow.
-6. Open **Sponsor** and **ISP** dashboards to show **aggregate-only** reporting.
-7. Open **Support** (dispute/report) and **Privacy** (what is/isn't collected).
-8. Print the PDFs in `docs/` and collect willing-user sign-up forms.
-
-## UI pages
-
-- `/` - home / product overview
-- `/sponsored` - offers, meter, accept/decline/stop/scope, redeem voucher, "Please Browse Me" request
-- `/sponsor` - aggregate sponsor dashboard, campaign creation, voucher generation
-- `/isp` - aggregate ISP dashboard and availability reporting
-- `/support` - support/dispute tickets
-- `/privacy` - privacy notice and user controls
-- `/transfers` - sponsored data transfer simulation (anonymous token hash recipient)
-- `/emergency` - emergency access bundle simulation
-- `/proposal` - proposal and printable document links
-- `/datasources`, `/search`, `/history` - kept technical demo pages
-- `/lite/` - zero-JS low-data page (served by backend)
-
-## API (sponsorship simulation)
-
-Base: `/api/sponsorship/`
-
-- `GET /health/` - liveness
-- `GET /privacy/` - privacy notice (JSON)
-- `GET /offers/` - active offers (optional `X-User-Token`)
-- `POST /offers/<id>/accept/` - accept offer (creates consent + session)
-- `POST /offers/<id>/decline/` - decline offer
-- `GET /my-access/` - user sessions/meter (by token)
-- `POST /sessions/<id>/stop/` - stop session
-- `PATCH /sessions/<id>/scope/` - limit allowed apps/sites
-- `POST /sessions/<id>/usage/` - record coarse usage (MB + category only)
-- `GET /sponsors/` - sponsor list (public picker data)
-- `GET/POST /campaigns/` - list/create campaigns
-- `GET/POST /vouchers/` - list/create gift codes
-- `POST /vouchers/redeem/` - redeem gift code
-- `GET/POST /requests/` - list/create "Please Browse Me" requests
-- `POST /requests/<id>/decide/` - approve/deny request (`decision`: `approved` or `denied`)
-- `GET /sponsor/dashboard/?sponsor_id=` - aggregate sponsor dashboard
-- `GET /isp/dashboard/` - aggregate ISP dashboard
-- `GET/POST /support/tickets/` - support/dispute tickets
-- `POST /availability/` - record availability sample (aggregate)
-- `GET/POST /transfers/` - list/create sponsored data transfers (anonymous hashes only)
-- `GET/POST /emergency/` - list/create emergency access grants
-- `GET /export/csv/?campaign_id=` - export aggregate CSV (no individual browsing data)
-
-Low-data/USSD simulation:
-- `GET/POST /lite/` - zero-JS low-data page
-- `POST /lite/ussd/` - USSD/text flow simulation
-
-## Privacy model (enforced by design)
-
-- **User identity:** opaque client token, stored only as SHA-256 hash.
-- **No browsing history:** no URLs, hostnames, page content, search terms, device IDs, or precise location.
-- **Usage records:** MB amount + coarse destination category only.
-- **Dashboards:** aggregates only (no individual browsing activity).
-- **User control:** accept/decline/stop/scope; support/dispute flow.
+Every sponsorship request carries the anonymous token via `X-User-Token` header
+(set automatically by the frontend). Tokens are stored only as SHA-256 hashes.
 
 ## Tests
 
 ```powershell
-cd D:\Softwares\Reverse-b\backend
-.\venv\Scripts\python.exe manage.py test sponsorship
+cd C:\Softwares\Reverse-b\backend
+.\venv\Scripts\python.exe manage.py test sponsorship   # 20 tests: API, browse gate, eligibility, multi-sign document
 .\venv\Scripts\python.exe manage.py check
+cd ..\frontend; npm run build
 ```
 
-Frontend build:
+## Tech stack
 
-```powershell
-cd D:\Softwares\Reverse-b\frontend
-npm run build
+Django 6 + DRF · PostgreSQL (Render) / SQLite (local) · React 19 + Vite + Tailwind 4 ·
+WhiteNoise + Gunicorn · fpdf2 (printable PDFs).
+
+## Repo layout
+
+```
+backend/   Django project (databrowser legacy demo + sponsorship = Reverse Browse)
+frontend/  React SPA (built to frontend/dist, served by Django)
+docs/      Markdown sources + generated PDFs (proposal, shop pack, deployment)
+scripts/   generate_docs_pdfs.py (+ legacy test helpers)
+render.yaml / Procfile   Render Blueprint / Procfile deployment
 ```
 
 ## Notes
 
-- The existing **Data Browser/Search** pages are kept as a small technical demo; the main Safaricom proposal simulation is under **Reverse Browse**.
-- For a real Safaricom pilot, integrate with Safaricom-approved USSD/SMS, identity, consent, bundle charging, policy enforcement, fraud/risk, and observability systems. Do not use default credentials.
+- For a real pilot, integrate inside Safaricom-approved systems: USSD/MySafaricom,
+  identity & consent, bundle charging/settlement, network policy, fraud/risk,
+  observability. Never deploy the demo credentials or `DEMO_MODE=true` publicly
+  beyond a showcase.
+- The 2-minute demo script and the receiving-stamp log for the shop visit are in
+  `docs/REPRESENTATION_PACK.md`.

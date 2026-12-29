@@ -3,8 +3,9 @@ import { FileDown, FileText, Shield, Smartphone, Users, Wifi, CheckCircle2, Buil
 const docs = [
   { name: 'Safaricom Proposal (PDF)', file: '/docs/Safaricom-Reverse-Browse-Proposal.pdf', desc: 'Full product proposal for Safaricom: problem, solution, flows, privacy, rollout, KPIs.' },
   { name: 'Customer Care Shop Handout (PDF)', file: '/docs/Safaricom-Customer-Care-Handout.pdf', desc: 'Short handout to leave at a Safaricom Customer Care shop.' },
-  { name: 'Willing User Sign-up Form (PDF)', file: '/docs/Willing-User-Participation-Signup-Form.pdf', desc: 'Printable form for people willing to participate when Safaricom approves the pilot.' },
-  { name: 'Deployment Guide (PDF)', file: '/docs/Deployment-Guide.pdf', desc: 'How to run the simulation locally/demo and deploy for pilot.' },
+  { name: 'Representation Pack — take to the shop (PDF)', file: '/docs/Representation-Pack.pdf', desc: 'Checklist, pitch script, receiving-stamp log and cover-letter template for the visit.' },
+  { name: 'Single Shared Document — blank paper sheet (PDF)', file: '/docs/Single-Shared-Representation-Document.pdf', desc: 'ONE document many people sign: print it and everyone adds their signature to the same sheet. Digital version with all signatures: /documents page.' },
+  { name: 'Deployment Guide (PDF)', file: '/docs/Deployment-Guide.pdf', desc: 'How to run the simulation locally/demo and deploy on Render for pilot.' },
 ]
 
 export default function Proposal() {
@@ -82,8 +83,8 @@ export default function Proposal() {
         <ol className="list-decimal pl-5 space-y-1 text-sm text-slate-700">
           <li>Print the <strong>Customer Care Handout</strong> and the <strong>Proposal</strong> PDF.</li>
           <li>Run the simulation (see Deployment Guide) and show the "Reverse Browse" flow on a phone/laptop.</li>
-          <li>Ask interested customers to fill the <strong>Willing User Participation Sign-up Form</strong>.</li>
-          <li>Submit the proposal and collected sign-up forms to Safaricom for pilot consideration/approval.</li>
+          <li>Ask interested customers to sign the <strong>one shared representation document</strong> — digitally at <strong>/documents</strong> or on the printed paper sheet. Many people sign the same single document; one signature per person.</li>
+          <li>Submit the proposal and the signed single document (printed PDF with all signatures) to Safaricom for pilot consideration/approval. Use the Representation Pack checklist and stamp log.</li>
         </ol>
       </section>
     </div>

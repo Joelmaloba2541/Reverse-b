@@ -75,10 +75,24 @@ Sponsored sessions started/completed, MB sponsored, privacy-safe unique benefici
 - **Low-end devices:** USSD + zero-JS low-data page.
 - **Inappropriate content:** sponsor rules, reporting channel, campaign disable controls.
 
-## 12. Simulation deliverables
-- Working Django + React simulation (offers, meter, consent/scope/stop, voucher redeem, sponsor request, support, dashboards).
+## 12. Customer representation (single shared document)
+Public support for a pilot is collected on **one shared document**
+(ref `RB-SAF-REP-2026-01`), not on separate forms per person:
+
+- **Digital:** `/documents` — each signer appends name, county, role, date and an
+  optional drawn signature to the same document (phone, if given, is stored only as a
+  SHA-256 hash for duplicate prevention and never displayed).
+- **Paper:** the print view / PDF of that same document carries blank signature rows
+  so many people can sign one sheet at a Customer Care shop.
+- **Living PDF:** `GET /api/documents/<slug>/pdf/` regenerates the single document
+  with every digital signature collected so far — the artefact submitted to Safaricom.
+- The shop-visit procedure (pack checklist, pitch, receiving-stamp log, follow-up
+  letter) is documented in `docs/REPRESENTATION_PACK.md`.
+
+## 13. Simulation deliverables
+- Working Django + React simulation (offers, meter, browse gate, consent/scope/stop, voucher redeem, sponsor request + sponsor approval queue, support, dashboards, single shared multi-signature document).
 - Low-data page `/lite/` and USSD simulation `/lite/ussd/`.
-- Admin auto-created on run/migrate: **admin / admin** (simulation only).
-- PDFs: proposal, customer-care handout, willing-user sign-up form, deployment guide.
+- Admin auto-created on run/migrate **locally only**: **admin / admin** (simulation only; disabled when `ALLOW_DEMO_ADMIN=false`).
+- PDFs: proposal, customer-care handout, representation pack, single shared document sheet, deployment guide.
 
 *Disclaimer: Simulation/proposal for Safaricom consideration. Not affiliated with or endorsed by Safaricom. No real customer data, mobile money, USSD gateway, or network charging is connected.*

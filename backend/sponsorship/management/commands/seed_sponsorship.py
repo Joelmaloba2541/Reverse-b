@@ -24,30 +24,32 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         now = timezone.now()
 
+        # Look sponsors up by their unique public code (not name) so re-running
+        # the seed is genuinely idempotent even if display names change.
         sponsors = {
             'Safaricom Foundation': Sponsor.objects.update_or_create(
-                name='Safaricom Foundation',
+                code='SAFARICOM',
                 defaults={
+                    'name': 'Safaricom Foundation',
                     'contact_email': 'foundation@safaricom.simulation',
-                    'code': 'SAFARICOM',
                     'billing_account': 'SAF-SIM-FOUNDATION',
                     'allow_requests': True,
                 },
             )[0],
             'M-PESA Partner (Health)': Sponsor.objects.update_or_create(
-                name='M-PESA Partner (Health)',
+                code='HEALTH',
                 defaults={
+                    'name': 'M-PESA Partner (Health)',
                     'contact_email': 'health-partner@safaricom.simulation',
-                    'code': 'HEALTH',
                     'billing_account': 'SAF-SIM-HEALTH',
                     'allow_requests': True,
                 },
             )[0],
             'Education Sponsor': Sponsor.objects.update_or_create(
-                name='Education Sponsor',
+                code='LIBRARY',
                 defaults={
+                    'name': 'Education Sponsor',
                     'contact_email': 'education@safaricom.simulation',
-                    'code': 'LIBRARY',
                     'billing_account': 'SAF-SIM-EDU',
                     'allow_requests': True,
                 },

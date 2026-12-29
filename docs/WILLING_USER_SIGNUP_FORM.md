@@ -1,5 +1,12 @@
-# Willing User Participation Sign-up Form
+# Willing User Participation Sign-up Form — individual fallback sheet
 ## Reverse Browse (Safaricom simulation/pilot proposal)
+
+> **Preferred method:** sign the **one shared representation document** instead —
+> digitally at `/documents` in the app, or on the printed single sheet
+> (`docs/Single-Shared-Representation-Document.pdf`). Many people sign that same
+> document; use this individual form only if someone prefers a separate interest slip
+> (e.g. to capture their preferred pilot channel). Do not collect both copies from
+> the same person.
 
 I am willing to participate in the Reverse Browse pilot **if Safaricom approves** the app/service. I understand this is a proposal/pilot interest form and not a live Safaricom service.
 

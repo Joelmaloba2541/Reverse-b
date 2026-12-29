@@ -14,6 +14,11 @@ export default defineConfig({
         target: 'http://localhost:8000',
         changeOrigin: true,
       },
+      // Print-friendly single document (backend-rendered HTML/PDF).
+      '/documents': {
+        target: 'http://localhost:8000',
+        changeOrigin: true,
+      },
     },
   },
 })

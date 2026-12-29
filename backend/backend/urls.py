@@ -3,10 +3,14 @@
 from django.contrib import admin
 from django.urls import include, path, re_path
 
+from sponsorship import views as sponsorship_views
+
 from . import views
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    # Canonical Render/Uptime health-check path (/api/health/).
+    path('api/health/', sponsorship_views.health, name='health'),
     path('api/', include('databrowser.urls')),
     path('api/sponsorship/', include('sponsorship.urls')),
     path('api/documents/', include('sponsorship.document_urls')),

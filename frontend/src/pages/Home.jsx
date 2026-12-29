@@ -14,13 +14,13 @@ import {
 export default function Home() {
   return (
     <div className="min-h-screen">
-      <section className="bg-gradient-to-br from-emerald-900 via-emerald-800 to-slate-900 py-20 text-white">
+      <section className="bg-gradient-to-br from-emerald-900 via-emerald-800 to-slate-900 py-12 text-white sm:py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <p className="inline-flex items-center rounded-full bg-emerald-700/60 px-3 py-1 text-sm font-medium mb-5">
             Safaricom proposal simulation
           </p>
-          <h1 className="text-5xl font-bold mb-6 max-w-4xl">Browse now. Someone else pays.</h1>
-          <p className="text-xl text-emerald-50 max-w-3xl mb-8">
+          <h1 className="text-4xl font-bold mb-6 max-w-4xl leading-tight sm:text-5xl">Browse now. Someone else pays.</h1>
+          <p className="text-lg text-emerald-50 max-w-3xl mb-8 sm:text-xl">
             Reverse Browse is a Safaricom-style “reverse call” for data: a customer with no bundle browses on the charge of
             a person or sponsor who approves the session. This working simulation demonstrates the customer journey,
             consent and privacy controls, sponsor rules, low-data access, and aggregate reporting.
@@ -37,6 +37,12 @@ export default function Home() {
               className="inline-flex items-center gap-2 rounded-lg border border-emerald-200 px-6 py-3 font-semibold hover:bg-emerald-800"
             >
               Proposal &amp; PDF documents <Database className="h-5 w-5" aria-hidden="true" />
+            </Link>
+            <Link
+              to="/documents"
+              className="inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-6 py-3 font-semibold text-white hover:bg-emerald-400"
+            >
+              Sign the one shared document
             </Link>
           </div>
         </div>

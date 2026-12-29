@@ -67,6 +67,99 @@ function ScopePicker({ approvedDomains = [], approvedApps = [], selected, onChan
   )
 }
 
+const BROWSE_CATEGORIES = ['education', 'health', 'government', 'news', 'communication', 'entertainment', 'other']
+
+function BrowseGate({ session, onResult, busy, setBusy }) {
+  const [destination, setDestination] = useState('')
+  const [category, setCategory] = useState('education')
+  const [estimatedMb, setEstimatedMb] = useState(5)
+  const [app, setApp] = useState('')
+  const [result, setResult] = useState(null)
+  const [localError, setLocalError] = useState('')
+
+  const submit = async (event) => {
+    event.preventDefault()
+    setBusy(session.id)
+    setLocalError('')
+    setResult(null)
+    try {
+      const response = await sponsorship.browseSession(session.id, {
+        destination: destination.trim(),
+        category,
+        app,
+        estimated_mb: Number(estimatedMb) || 5,
+      })
+      setResult(response.data)
+      onResult?.(response.data)
+    } catch (err) {
+      const data = err?.response?.data || {}
+      setLocalError(data.detail || 'This destination is outside the approved sponsored scope.')
+      setResult({ allowed: false, detail: data.detail || 'Blocked.', approved_domains: data.approved_domains })
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50/60 p-4">
+      <h4 className="font-semibold text-emerald-900">Browse on sponsor&apos;s data (simulation)</h4>
+      <p className="mt-1 text-sm text-emerald-900/80">
+        Enter a website in the approved scope. The gate checks it against your session, charges only the
+        estimated MB if allowed, and never stores the address.
+      </p>
+      <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="lg:col-span-2">
+          <label htmlFor={`browse-dest-${session.id}`} className="mb-1 block text-sm font-medium text-slate-700">Website address</label>
+          <input
+            id={`browse-dest-${session.id}`}
+            required
+            value={destination}
+            onChange={(e) => setDestination(e.target.value)}
+            placeholder={(session.allowed_domains || [])[0] || 'learn.example.org'}
+            className="w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          />
+        </div>
+        <div>
+          <label htmlFor={`browse-cat-${session.id}`} className="mb-1 block text-sm font-medium text-slate-700">Category</label>
+          <select id={`browse-cat-${session.id}`} value={category} onChange={(e) => setCategory(e.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2">
+            {BROWSE_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+          </select>
+        </div>
+        <div>
+          <label htmlFor={`browse-mb-${session.id}`} className="mb-1 block text-sm font-medium text-slate-700">Est. MB</label>
+          <input id={`browse-mb-${session.id}`} type="number" min="1" max="500" value={estimatedMb} onChange={(e) => setEstimatedMb(e.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2" />
+        </div>
+      </div>
+      {(session.allowed_apps || []).length > 0 && (
+        <div className="mt-2 max-w-xs">
+          <label htmlFor={`browse-app-${session.id}`} className="mb-1 block text-sm font-medium text-slate-700">App (optional)</label>
+          <select id={`browse-app-${session.id}`} value={app} onChange={(e) => setApp(e.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2">
+            <option value="">Browser</option>
+            {(session.allowed_apps || []).map((a) => <option key={a} value={a}>{a}</option>)}
+          </select>
+        </div>
+      )}
+      <button type="submit" disabled={busy === session.id || !destination.trim()} className="mt-3 rounded-lg bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-60">
+        {busy === session.id ? 'Checking…' : 'Open on sponsored data'}
+      </button>
+      {localError && <div className="mt-3"><Alert tone="error">{localError}</Alert></div>}
+      {result?.allowed && (
+        <div className="mt-3">
+          <Alert tone="success">
+            <span>{result.message} </span>
+            <a href={result.launch_url} target="_blank" rel="noreferrer" className="font-semibold underline">
+              Open {result.launch_url.replace(/^https?:\/\//, '')} →
+            </a>
+          </Alert>
+        </div>
+      )}
+      {(session.allowed_domains || []).length > 0 && (
+        <p className="mt-2 text-xs text-slate-600">Approved sites: {(session.allowed_domains || []).join(', ')}</p>
+      )}
+    </form>
+  )
+}
+
 export default function SponsoredAccess() {
   const { t } = useI18n()
   const [offers, setOffers] = useState([])
@@ -81,6 +174,7 @@ export default function SponsoredAccess() {
   const [giftCode, setGiftCode] = useState('')
   const [requestForm, setRequestForm] = useState({ sponsor_code: '', purpose: 'education' })
   const [supportNote, setSupportNote] = useState('')
+  const [eligibilityCodes, setEligibilityCodes] = useState({})
 
   const load = async () => {
     setError('')
@@ -147,6 +241,7 @@ export default function SponsoredAccess() {
     run(offer.id, () => sponsorship.acceptOffer(offer.id, {
       allowed_domains: scope.domains,
       allowed_apps: scope.apps,
+      eligibility_code: (eligibilityCodes[offer.id] || '').trim(),
     }), 'Sponsored access activated.')
   }
 
@@ -293,6 +388,15 @@ export default function SponsoredAccess() {
                     <DataMeter label={t('dataRemaining')} used={session.data_used_mb} limit={session.data_limit_mb} />
                   </div>
 
+                  {session.status === 'active' && (
+                    <BrowseGate
+                      session={session}
+                      busy={busyId}
+                      setBusy={setBusyId}
+                      onResult={() => load()}
+                    />
+                  )}
+
                   {offer && (
                     <details className="mt-4">
                       <summary className="cursor-pointer text-sm font-medium text-sky-700">{t('chooseScope')}</summary>
@@ -372,6 +476,21 @@ export default function SponsoredAccess() {
                       </div>
                     )}
                   </dl>
+
+                  {offer.eligibility_required && (
+                    <div className="mt-3">
+                      <label htmlFor={`eligibility-${offer.id}`} className="mb-1 block text-sm font-medium text-slate-700">
+                        Eligibility code (required for this offer)
+                      </label>
+                      <input
+                        id={`eligibility-${offer.id}`}
+                        value={eligibilityCodes[offer.id] || ''}
+                        onChange={(event) => setEligibilityCodes((c) => ({ ...c, [offer.id]: event.target.value }))}
+                        placeholder="e.g. STUDENT2026 (demo)"
+                        className="w-full rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500 sm:max-w-xs"
+                      />
+                    </div>
+                  )}
 
                   <ScopePicker
                     approvedDomains={offer.approved_domains}

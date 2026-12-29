@@ -104,7 +104,10 @@ class SponsorshipAPITests(TestCase):
         response = self.client.get('/api/sponsorship/privacy/')
         self.assertEqual(response.status_code, 200)
         payload = response.json()
-        self.assertEqual(set(payload), {'collected', 'not_collected', 'retention', 'sharing'})
+        # Core contract keys, plus user-control extras (rights, languages).
+        self.assertTrue({'collected', 'not_collected', 'retention', 'sharing'} <= set(payload))
+        self.assertTrue(payload['rights'])
+        self.assertTrue(payload['languages'])
         self.assertTrue(payload['collected'])
         self.assertTrue(payload['not_collected'])
         self.assertIn('aggregate', payload['sharing'].lower())
@@ -393,4 +396,115 @@ class SponsorshipAPITests(TestCase):
     def test_health_endpoint(self):
         response = self.client.get('/api/sponsorship/health/')
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json(), {'status': 'ok', 'service': 'sponsorship'})
+        payload = response.json()
+        self.assertEqual(payload['status'], 'ok')
+        self.assertEqual(payload['service'], 'reverse-browse')
+        self.assertEqual(payload['database'], 'ok')
+
+        # Render's health-check path must work too.
+        alias = self.client.get('/api/health/')
+        self.assertEqual(alias.status_code, 200)
+        self.assertEqual(alias.json()['status'], 'ok')
+
+    def test_sponsor_serializer_hides_private_details(self):
+        """Public sponsor list must not leak email/billing details."""
+        response = self.client.get('/api/sponsorship/sponsors/')
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertTrue(payload)
+        for item in payload:
+            self.assertNotIn('contact_email', item)
+            self.assertNotIn('billing_account', item)
+            self.assertIn('code', item)
+
+    def test_browse_gate_allows_in_scope_and_blocks_out_of_scope(self):
+        """The functional core: browse gate checks scope, stores no URL."""
+        accepted = self.accept()
+        session_id = accepted.json()['session']['id']
+
+        allowed = self.client.post(
+            f'/api/sponsorship/sessions/{session_id}/browse/',
+            {'token': self.token, 'destination': 'learn.example.org/courses',
+             'category': 'education', 'estimated_mb': 10},
+            format='json',
+        )
+        self.assertEqual(allowed.status_code, 200)
+        self.assertTrue(allowed.json()['allowed'])
+        self.assertEqual(allowed.json()['session']['data_used_mb'], 10)
+        # Destination must never be persisted on the usage record.
+        record = SponsoredSession.objects.get(pk=session_id).usage_records.get()
+        self.assertEqual(record.destination_category, 'education')
+        self.assertNotIn('url', [f.name for f in record._meta.fields])
+
+        blocked = self.client.post(
+            f'/api/sponsorship/sessions/{session_id}/browse/',
+            {'token': self.token, 'destination': 'evil.example.org',
+             'category': 'other', 'estimated_mb': 10},
+            format='json',
+        )
+        self.assertEqual(blocked.status_code, 403)
+        self.assertFalse(blocked.json()['allowed'])
+        # Nothing charged for a blocked attempt.
+        self.assertEqual(SponsoredSession.objects.get(pk=session_id).data_used_mb, 10)
+
+    def test_eligibility_code_required_offer(self):
+        gated = self.make_campaign(name='Gated Offer', eligibility_code='STUDENT2026')
+        denied = self.accept(campaign=gated, token='gated-token')
+        self.assertEqual(denied.status_code, 400)
+        ok = self.accept(campaign=gated, token='gated-token', eligibility_code='STUDENT2026')
+        self.assertEqual(ok.status_code, 200)
+
+
+class SharedDocumentTests(TestCase):
+    """One shared document that many people can sign (append-only)."""
+
+    def setUp(self):
+        self.client = APIClient()
+        from .documents_views import ensure_default_document
+        self.document = ensure_default_document()
+
+    def sign(self, name, phone='', county='Nairobi', role='customer'):
+        return self.client.post(
+            f'/api/documents/{self.document.slug}/sign/',
+            {'display_name': name, 'phone': phone, 'county': county,
+             'role': role, 'consent': True},
+            format='json',
+        )
+
+    def test_many_people_sign_the_same_document(self):
+        first = self.sign('Amina Otieno', phone='+254700000001')
+        self.assertEqual(first.status_code, 201, first.content)
+        second = self.sign('Baraka Mwangi', phone='+254700000002', county='Mombasa')
+        self.assertEqual(second.status_code, 201, second.content)
+        third = self.sign('Jane Wanjiru', county='Kisumu', role='parent')
+        self.assertEqual(third.status_code, 201, third.content)
+
+        detail = self.client.get(f'/api/documents/{self.document.slug}/')
+        self.assertEqual(detail.status_code, 200)
+        payload = detail.json()
+        self.assertEqual(payload['document']['signature_count'], 3)
+        self.assertEqual(len(payload['signatures']), 3)
+        # Phone / signer hashes are never exposed on public signature rows.
+        for sig in payload['signatures']:
+            self.assertNotIn('signer_hash', sig)
+            self.assertNotIn('phone_hash', sig)
+            self.assertNotIn('phone', sig)
+
+    def test_duplicate_signature_rejected(self):
+        self.assertEqual(self.sign('Amina Otieno', phone='+254700000001').status_code, 201)
+        again = self.sign('Amina Otieno', phone='+254700000001')
+        self.assertEqual(again.status_code, 409)
+
+    def test_pdf_contains_all_signatures(self):
+        self.sign('Amina Otieno', phone='+254700000001')
+        self.sign('Baraka Mwangi', phone='+254700000002')
+        response = self.client.get(f'/api/documents/{self.document.slug}/pdf/')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Content-Type'], 'application/pdf')
+        self.assertTrue(response.content.startswith(b'%PDF'))
+
+    def test_print_page_lists_signatures(self):
+        self.sign('Amina Otieno', phone='+254700000001')
+        response = self.client.get(f'/documents/{self.document.slug}/print/')
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Amina Otieno')

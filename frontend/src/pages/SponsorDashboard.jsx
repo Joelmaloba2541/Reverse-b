@@ -60,14 +60,17 @@ export default function SponsorDashboard() {
   const [saving, setSaving] = useState(false)
   const [voucherForm, setVoucherForm] = useState({ campaign_id: '', bundle_mb: 100, label: '', count: 1, expires_at: '' })
   const [voucherCodes, setVoucherCodes] = useState([])
+  const [requests, setRequests] = useState([])
 
   const load = async (selectedSponsor = sponsorId) => {
     setError('')
     try {
-      const [sponsorsResponse, dashboardResponse] = await Promise.all([
+      const [sponsorsResponse, dashboardResponse, requestsResponse] = await Promise.all([
         sponsorship.sponsors(),
         sponsorship.sponsorDashboard(selectedSponsor || undefined),
+        sponsorship.requestsAll().catch(() => ({ data: [] })),
       ])
+      setRequests((requestsResponse.data || []).filter((r) => r.status === 'pending'))
       const nextSponsors = sponsorsResponse.data || []
       setSponsors(nextSponsors)
       setDashboard(dashboardResponse.data)
@@ -158,6 +161,20 @@ export default function SponsorDashboard() {
     } catch (err) {
       console.error(err)
       setError(err?.response?.data?.detail || err.message || t('error'))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleDecide = async (id, decision) => {
+    setSaving(true)
+    setError('')
+    try {
+      await sponsorship.decideRequest(id, decision)
+      setNotice(decision === 'approved' ? 'Request approved — sponsored access opened for that user.' : 'Request denied.')
+      await load()
+    } catch (err) {
+      setError(err?.response?.data?.detail || t('error'))
     } finally {
       setSaving(false)
     }
@@ -434,6 +451,35 @@ export default function SponsorDashboard() {
           )}
         </section>
       </div>
+
+      <section aria-labelledby="requests-heading" className="mt-8 rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+        <h2 id="requests-heading" className="flex items-center gap-2 text-lg font-semibold text-slate-900">
+          <Users className="h-5 w-5 text-emerald-700" aria-hidden="true" /> “Please Browse Me” requests ({requests.length} pending)
+        </h2>
+        <p className="mt-1 text-sm text-slate-600">
+          Approve to open a sponsored session for that anonymous user, or deny. You only ever see the coarse
+          purpose and sponsor — never browsing history.
+        </p>
+        {requests.length === 0 ? (
+          <p className="mt-3 text-sm text-slate-600">No pending requests. New requests sent from Sponsored Access appear here.</p>
+        ) : (
+          <ul className="mt-4 divide-y divide-slate-100">
+            {requests.map((r) => (
+              <li key={r.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <span className="font-medium text-slate-900">{r.sponsor_name}</span>
+                  <span className="text-sm text-slate-600"> · {r.purpose_display} · {formatDate(r.created_at)}</span>
+                  {r.message && <p className="text-sm text-slate-600">“{r.message}”</p>}
+                </div>
+                <div className="flex gap-2">
+                  <button type="button" disabled={saving} onClick={() => handleDecide(r.id, 'approved')} className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800 disabled:opacity-60">Approve</button>
+                  <button type="button" disabled={saving} onClick={() => handleDecide(r.id, 'denied')} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60">Deny</button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   )
 }

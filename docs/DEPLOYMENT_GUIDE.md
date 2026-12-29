@@ -1,82 +1,170 @@
-# Deployment & Demo Guide — Reverse Browse (Safaricom Simulation)
+# Deployment Guide — Reverse Browse (Safaricom showcase simulation)
 
-## 1. What this is
-A Django + React simulation of the Reverse Browse product. It demonstrates customer flows, consent controls, sponsor rules, low-data access, and aggregate dashboards. It does **not** connect to Safaricom network/billing systems.
+Two ways to run this app: **locally** (one command, SQLite) and on **Render**
+(Blueprint in `render.yaml`, PostgreSQL). Both serve the React app, the API,
+the low-data page, and the single shared signature document from one process.
 
-## 2. Prerequisites
-- Python 3.10+ (workspace venv included)
-- Node.js 18+ and npm
-- Windows PowerShell (commands below) or equivalent shell
+> Simulation only — no real Safaricom billing, M-PESA, USSD gateway or network
+> policy is connected. Never expose the demo admin credentials on a shared deployment.
 
-## 3. Run locally (Windows / PowerShell)
+---
 
-### Backend
+## 1. Architecture in one paragraph
+
+Django (API + serves the built React app + `/lite/` + document print/PDF views) is the
+only server. React is built by Vite into `frontend/dist` and served by Django at `/`.
+State that must survive restarts (sessions, signatures) lives in the database:
+SQLite locally, PostgreSQL on Render (`DATABASE_URL`).
+
+## 2. Local run (Windows / PowerShell)
+
+Prerequisites: Python 3.11+, Node.js 20+.
+
 ```powershell
-cd D:\Softwares\Reverse-b\backend
+cd C:\Softwares\Reverse-b\backend
+.\venv\Scripts\python.exe -m pip install -r requirements.txt   # first time only
 .\venv\Scripts\python.exe manage.py migrate
 .\venv\Scripts\python.exe manage.py seed_sponsorship
+.\venv\Scripts\python.exe manage.py ensure_documents
+
+cd ..\frontend
+npm install        # first time only
+npm run build
+
+cd ..\backend
 .\venv\Scripts\python.exe manage.py runserver
 ```
 
-- Backend: http://localhost:8000
-- Admin: http://localhost:8000/admin/
-- Low-data page: http://localhost:8000/lite/
-- USSD simulation: POST http://localhost:8000/lite/ussd/
+Open http://localhost:8000/ — one port serves everything:
 
-### Frontend (single-port demo)
-```powershell
-cd D:\Softwares\Reverse-b\frontend
-npm install
-npm run build
-```
-
-Django serves the built React app and its PDFs at **http://localhost:8000/** (including `/`, `/sponsored`, `/proposal`, `/docs/...`). Only one server is needed for the demo.
-
-For live frontend development with hot reload, run `npm run dev` instead and open http://localhost:5173 (API requests proxy to port 8000).
-
-## 4. Default simulation admin
-The app auto-creates/ensures a superuser on migration/startup:
-- **Username:** `admin`
-- **Password:** `admin`
-
-Manual ensure:
-```powershell
-cd D:\Softwares\Reverse-b\backend
-.\venv\Scripts\python.exe manage.py ensure_admin
-```
-
-**Security note:** Change this before any shared or pilot deployment.
-
-## 5. Demo script (Safaricom Customer Care shop)
-1. Open `/sponsored` — show available offers and sponsor code.
-2. Accept an offer — show meter (payer, covered activity, remaining MB, expiry).
-3. Stop session / change scope — show user control.
-4. Redeem gift code or send "Please Browse Me" request (sponsor code e.g. `LIBRARY`).
-5. Open `/lite/` — show low-data/feature-phone friendly flow.
-6. Open `/sponsor` and `/isp` — show aggregate dashboards (no individual browsing history).
-7. Open `/support` and `/privacy` — show dispute flow and privacy notice.
-8. Print PDFs from `docs/` and collect willing-user sign-up forms.
-
-## 6. Configuration / environment
-| Item | Default / note |
+| Path | What |
 |---|---|
-| Database | SQLite (`db.sqlite3`) for simulation. Use PostgreSQL for pilot. |
-| Admin credentials | `admin` / `admin` (auto-created). CHANGE before shared/pilot deployment. |
-| Secret key / debug | Use environment variables and `DEBUG=False` in production. |
-| Allowed hosts / CORS | Configure for your domain. |
-| Static files | Run `collectstatic` and serve via Nginx/CDN for production. |
+| `/` | Home (product overview) |
+| `/sponsored` | Offers, meter, browse gate, gift codes, “Please Browse Me” |
+| `/documents` | **One shared signature document** (many people sign the same doc) |
+| `/proposal` | Proposal page + printable PDFs |
+| `/sponsor`, `/isp` | Aggregate-only dashboards |
+| `/transfers`, `/emergency`, `/support`, `/privacy` | Sharing, emergency bundles, tickets, privacy |
+| `/lite/` | Zero-JS low-data page (backend-served) |
+| `/documents/<slug>/print/` | Print-friendly single document + paper rows |
+| `/api/documents/<slug>/pdf/` | Living PDF with every digital signature so far |
+| `/admin/` | Django admin (local demo: `admin` / `admin` — see §5) |
 
-## 7. Pilot deployment (recommended)
-- Backend: Gunicorn/Uvicorn behind Nginx; PostgreSQL; HTTPS; secure secrets.
-- Frontend: `npm run build` and serve `frontend/dist` through Nginx/CDN (Django serves it directly for local demo only).
-- Set strong admin password and disable default admin creation in production.
-- Integrate real USSD/SMS, identity, bundle charging, and policy enforcement only inside Safaricom-approved systems.
-- Enable logging, monitoring, backups, rate limits, and audit reviews.
+Hot-reload development: run `npm run dev` in `frontend/` and open
+http://localhost:5173 (Vite proxies `/api`, `/lite`, `/documents` to port 8000).
+Rebuild (`npm run build`) after frontend changes before using port 8000.
 
-## 8. Useful commands
+## 3. Deploy on Render (Blueprint — recommended)
+
+The repo ships `render.yaml`. Deploying takes ~5 minutes after pushing to GitHub.
+
+### 3.1 One-click Blueprint
+
+1. Push this repo to GitHub (`main` branch).
+2. In Render: **New → Blueprint**, connect the repo, select `render.yaml`.
+   Render creates:
+   - PostgreSQL database `reverse-browse-db` (free plan), and
+   - Web service `reverse-browse` wired to it via `DATABASE_URL`.
+3. When prompted for `sync: false` variables, set:
+   - `DJANGO_SUPERUSER_USERNAME` — your admin username (e.g. `admin`)
+   - `DJANGO_SUPERUSER_PASSWORD` — Render generates one if you accept the suggestion; copy it.
+4. Deploy. First build installs Python deps, runs `npm install && npm run build`,
+   then on boot: `migrate`, `seed_sponsorship`, `ensure_documents`,
+   `collectstatic`, and starts Gunicorn.
+
+### 3.2 Manual Web Service (equivalent settings)
+
+If you prefer creating the service by hand, use exactly these values:
+
+| Setting | Value |
+|---|---|
+| Runtime | Python |
+| Root directory | `.` (repo root) |
+| Build command | `pip install -r backend/requirements.txt && cd frontend && npm install && npm run build` |
+| Start command | `cd backend && python manage.py migrate --noinput && python manage.py seed_sponsorship && python manage.py ensure_documents && python manage.py collectstatic --noinput && gunicorn backend.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 120` |
+| Health check path | `/api/health/` |
+| Environment | `PYTHON_VERSION=3.13.9`, `NODE_VERSION=22`, `DEBUG=false`, `ALLOW_DEMO_ADMIN=false`, `DEMO_MODE=true` |
+| Database | Attach the Render PostgreSQL instance; set `DATABASE_URL` from it |
+
+Notes:
+- **Health check:** `/api/health/` is served by the sponsorship health view and
+  returns `{"status":"ok", ...}` only if the database answers. Do not point it at `/`
+  (the SPA fallback would mask a dead database).
+- **Free tier spin-down:** the web service sleeps when idle; first visit after idle
+  takes ~1 minute. The PostgreSQL **free database expires after 30 days** on Render's
+  free plan — export signatures (`/documents` → Download PDF) before expiry, or upgrade.
+- **Secrets:** `DJANGO_SECRET_KEY` is auto-generated by the Blueprint. `DEBUG=false`
+  makes the app refuse to boot without it.
+- `DEMO_MODE=true` allows unauthenticated sponsor actions (demo). For any shared
+  pilot, set `DEMO_MODE=false` so campaign/voucher/request decisions require a
+  staff login, and keep `ALLOW_DEMO_ADMIN=false`.
+
+### 3.3 After deploy — verify (2 minutes)
+
+1. Open your service URL → home page loads (React served by Django).
+2. `GET /api/health/` → `status: ok`.
+3. `/sponsored` → seeded Safaricom-simulation offers appear (seed ran at boot).
+4. `/documents` → the single shared document loads with a signature count.
+5. Sign once with a test name, then Download PDF → your name is in the PDF.
+6. `/admin/` → log in with the superuser you set; confirm `Signature documents` exists.
+
+### 3.4 Custom domain & updates
+
+- Render → service → **Settings → Custom Domains** → add domain → create the DNS
+  CNAME Render shows. HTTPS is automatic; the app already trusts
+  `RENDER_EXTERNAL_HOSTNAME` for hosts/CSRF/CORS.
+- Updates: push to `main`; Render `autoDeploy` rebuilds. Migrations run at boot.
+- Rollback: Render → service → **Deploys** → redeploy a previous commit.
+- Logs: Render → service → **Logs**. Admin/user errors also appear there (stderr).
+
+## 4. Environment variables
+
+| Variable | Local default | Render / production |
+|---|---|---|
+| `DJANGO_SECRET_KEY` | insecure local key (DEBUG only) | **Required** when `DEBUG=false` (Blueprint generates) |
+| `DEBUG` | on locally, auto-off on Render | `false` |
+| `DATABASE_URL` | SQLite `backend/db.sqlite3` | PostgreSQL connection string |
+| `ALLOWED_HOSTS` | localhost… | auto-adds Render hostname; add customs here |
+| `CSRF_TRUSTED_ORIGINS`, `CORS_ALLOWED_ORIGINS` | localhost:5173… | auto-adds Render origin; add customs here |
+| `ALLOW_DEMO_ADMIN` | follows `DEBUG` | `false` (no auto `admin/admin`) |
+| `DEMO_MODE` | `true` | `true` demo / `false` shared pilot |
+| `DJANGO_SUPERUSER_USERNAME/PASSWORD` | — | your real admin credentials |
+
+## 5. Accounts & demo data
+
+- Local demo admin: `admin` / `admin` (auto-ensured on migrate when
+  `ALLOW_DEMO_ADMIN` is on — DEBUG locally only). Change/disable before sharing.
+- Seed command creates 3 sponsors (codes `SAFARICOM`, `LIBRARY`, `HEALTH`) and 4
+  active campaigns. One campaign is gated by demo eligibility code `STUDENT2026`
+  (shown in the UI when required). Gift-code demo: create codes on `/sponsor`.
+- `ensure_documents` creates/refreshes the **single** shared document
+  (`safaricom-reverse-browse-representation`, ref `RB-SAF-REP-2026-01`). It runs at
+  boot on Render and is idempotent — editing it via admin keeps the same slug.
+
+## 6. Safaricom shop demo script
+
+See `docs/REPRESENTATION_PACK.md` §3–§4 for the full pack, pitch and stamp log.
+Short version: home → `/sponsored` accept → browse gate → stop →
+`/documents` sign → Print/PDF → `/lite/` → `/sponsor` + `/isp` aggregates.
+
+## 7. Tests & checks
+
 ```powershell
-cd D:\Softwares\Reverse-b\backend
-.\venv\Scripts\python.exe manage.py test sponsorship
-.\venv\Scripts\python.exe manage.py seed_sponsorship
-.\venv\Scripts\python.exe manage.py ensure_admin
+cd C:\Softwares\Reverse-b\backend
+.\venv\Scripts\python.exe manage.py test sponsorship   # 20 API/document tests
+.\venv\Scripts\python.exe manage.py check
+
+cd ..\frontend
+npm run build                                          # production build gate
 ```
+
+## 8. Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| Port 8000 shows “Frontend build not found” | Run `npm run build` in `frontend/` |
+| Render health check failing | Health path must be `/api/health/`; check Logs for DB/secret errors |
+| Offers empty on a fresh deploy | Boot seed failed? Check Logs; run `manage.py seed_sponsorship` in Render **Shell** |
+| Admin pages unstyled on Render | `collectstatic` must run at boot (included in start command) |
+| Signatures lost after redeploy | Data was on SQLite/ephemeral disk — use the attached PostgreSQL (`DATABASE_URL`) |
+| CSRF error on forms after adding a domain | Add `https://<domain>` to `CSRF_TRUSTED_ORIGINS` |

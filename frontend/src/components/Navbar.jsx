@@ -40,24 +40,25 @@ export default function Navbar() {
 
   const primary = [
     { to: '/', label: t('home'), icon: Home, end: true },
-    { to: '/datasources', label: t('dataSources'), icon: Database },
-    { to: '/search', label: t('search'), icon: Search },
-    { to: '/history', label: t('history'), icon: History },
-    { to: '/sponsored', label: t('sponsored'), icon: HandCoins },
+    { to: '/sponsored', label: 'Reverse Browse', icon: HandCoins },
+    { to: '/documents', label: 'Sign the document', icon: FileText },
+    { to: '/proposal', label: 'Proposal', icon: Store },
   ]
   const secondary = [
-    { to: '/transfers', label: 'Transfer data', icon: ArrowLeftRight },
-    { to: '/emergency', label: 'Emergency access', icon: Siren },
     { to: '/sponsor', label: t('sponsorDashboard'), icon: Store },
     { to: '/isp', label: t('ispDashboard'), icon: Wifi },
+    { to: '/transfers', label: 'Transfer data', icon: ArrowLeftRight },
+    { to: '/emergency', label: 'Emergency access', icon: Siren },
     { to: '/support', label: t('support'), icon: LifeBuoy },
     { to: '/privacy', label: t('privacy'), icon: ShieldCheck },
-    { to: '/proposal', label: 'Safaricom Proposal', icon: FileText },
     { href: '/lite/', label: t('lite'), icon: Gauge },
+    { to: '/datasources', label: t('dataSources') + ' (demo)', icon: Database },
+    { to: '/search', label: t('search') + ' (demo)', icon: Search },
+    { to: '/history', label: t('history') + ' (demo)', icon: History },
   ]
 
   return (
-    <nav className="bg-white border-b border-slate-200 shadow-sm" aria-label="Main navigation">
+    <nav className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 shadow-sm backdrop-blur" aria-label="Main navigation">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between h-16 gap-3">
           <div className="flex items-center min-w-0">
@@ -99,6 +100,12 @@ export default function Navbar() {
                 )}
               </div>
             </details>
+          </div>
+
+          <div className="hidden md:flex items-center pl-2">
+            <NavLink to="/documents" className="rounded-lg bg-emerald-700 px-3.5 py-2 text-sm font-semibold text-white hover:bg-emerald-800">
+              Sign the document
+            </NavLink>
           </div>
 
           <div className="flex items-center lg:hidden">

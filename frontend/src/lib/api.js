@@ -64,8 +64,10 @@ export const sponsorship = {
   createVoucher: (data) => api.post('/sponsorship/vouchers/', data),
   vouchers: () => api.get('/sponsorship/vouchers/'),
   redeemVoucher: (code) => api.post('/sponsorship/vouchers/redeem/', withToken({ code })),
+  browseSession: (id, data) => api.post(`/sponsorship/sessions/${id}/browse/`, withToken(data)),
   createRequest: (data) => api.post('/sponsorship/requests/', withToken(data)),
   requests: () => api.get('/sponsorship/requests/'),
+  requestsAll: () => api.get('/sponsorship/requests/', { params: { all: 1 } }),
   decideRequest: (id, decision, token) => api.post(`/sponsorship/requests/${id}/decide/`, { decision, token }),
   reportAvailability: (data) => api.post('/sponsorship/availability/', data),
   dataTransfers: () => api.get('/sponsorship/transfers/', { headers: authHeaders() }),
@@ -73,6 +75,16 @@ export const sponsorship = {
   emergencyAccess: () => api.get('/sponsorship/emergency/', { headers: authHeaders() }),
   createEmergency: (data) => api.post('/sponsorship/emergency/', withToken(data)),
   exportCSV: (params = {}) => api.get('/sponsorship/export/csv/', { params, headers: authHeaders(), responseType: 'blob' }),
+}
+
+// Single shared multi-signature document (Safaricom Customer Care representation).
+// Many people sign the SAME document; each signature is appended to it.
+export const documents = {
+  list: () => api.get('/documents/'),
+  detail: (slug) => api.get(`/documents/${slug}/`),
+  sign: (slug, data) => api.post(`/documents/${slug}/sign/`, data),
+  pdfUrl: (slug) => `/api/documents/${slug}/pdf/`,
+  printUrl: (slug) => `/documents/${slug}/print/`,
 }
 
 export function formatMb(value) {
